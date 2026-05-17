@@ -1,0 +1,354 @@
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="splash-mark">ISL</div>
+  <div class="splash-greeting">
+    <div class="splash-hello">Hello, namaste, સ્વાગત છે</div>
+    <div class="splash-welcome">
+      <span class="sw-letters" id="swLetters" aria-label="Welcome to ISL GujaText">Welcome to ISL · GujaText</span>
+    </div>
+    <div class="splash-typeline"><span class="tw">Indian Sign Language &middot; real-time</span></div>
+  </div>
+  <div class="splash-bar"></div>
+</div>
+<div class="app">
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <a class="logo" href="#">
+    <div class="logo-mark" aria-hidden="true"><span>ISL</span></div>
+    <span class="logo-text">GujaText</span>
+  </a>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchTo('translate',this)">Translate</button>
+    <button class="nav-btn" onclick="switchTo('learn',this)">Learn ISL</button>
+    <button class="nav-btn" onclick="switchTo('demo',this)">Demo</button>
+    <button class="nav-btn" onclick="switchTo('about',this)">About</button>
+  </nav>
+  <div class="topbar-right">
+    <div class="lang-pill">
+      <button class="lang-opt on" onclick="setLang('en',this)">EN</button>
+      <button class="lang-opt" onclick="setLang('gu',this)">ગુ</button>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot" id="sDot"></div>
+      <span id="sLabel">Offline</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANELS ══ -->
+<div class="panels">
+
+  <!-- ══ TRANSLATE ══ -->
+  <div class="panel active" id="p-translate">
+    <div class="main-col">
+      <div class="cam-box" id="camBox">
+        <div class="cam-idle" id="camIdle">
+          <div class="cam-idle-icon">✋</div>
+          <h3>Show ISL Hand Gestures</h3>
+          <p>Uses MediaPipe to track 21 hand landmarks and classify your gesture in real time</p>
+        </div>
+        <video id="vid" playsinline muted autoplay></video>
+        <canvas id="cvs"></canvas>
+        <div class="conf-strip"><div class="conf-fill" id="confFill"></div></div>
+        <div class="live-debug" id="liveDebug"><span class="ld-top" id="ldTop">—</span><span id="ldHint"></span></div>
+        <div class="gesture-overlay" id="gestOverlay">
+          <div class="gest-pill">
+            <div class="gest-big" id="gestBig">—</div>
+            <div class="gest-info">
+              <div class="gest-conf" id="gestConf">—</div>
+              <div class="gest-guj" id="gestGuj">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="cam-controls">
+          <button class="cam-btn go" id="btnStart" onclick="startCam()">Start Camera</button>
+          <button class="cam-btn halt" id="btnStop" onclick="stopCam()" style="display:none">Stop</button>
+        </div>
+      </div>
+
+      <div class="output-box">
+        <div class="out-label">Recognised Output</div>
+        <div class="out-text" id="outText" contenteditable="true" spellcheck="false" role="textbox" aria-label="Recognised output (editable)" title="You can type here too — then press Speak." oninput="onOutputEdit(event)" onblur="updateOutput()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">—</div>
+        <div class="out-gujarati" id="outGuj"></div>
+        <div class="out-actions">
+          <button class="out-btn speak-btn" id="speakBtn" onclick="speakNow()" title="Speak the recognised output in the selected language (EN / ગુ).">🔊 Speak</button>
+          <button class="out-btn" onclick="doSpace()">Space</button>
+          <button class="out-btn" onclick="doBksp()">⌫ Delete</button>
+          <button class="out-btn" onclick="doClear()">Clear All</button>
+          <button class="out-btn" onclick="doCopy()">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="stream-box">
+        <div class="out-label">Gesture Stream</div>
+        <div class="stream-chips" id="streamChips"></div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-card"><div class="mc-val" id="mcConf">—</div><div class="mc-lbl">Confidence</div></div>
+        <div class="mini-card"><div class="mc-val" id="mcFps">0</div><div class="mc-lbl">FPS</div></div>
+        <div class="mini-card"><div class="mc-val" id="mcCount">0</div><div class="mc-lbl">Detected</div></div>
+        <div class="mini-card"><div class="mc-val" id="mcLatency">—</div><div class="mc-lbl">Latency</div></div>
+      </div>
+      <div class="output-box" style="flex:1;">
+        <div class="out-label">How it works</div>
+        <div style="font-size:12px;color:var(--t2);line-height:1.8;">
+          <div>① Camera captures 30 FPS video</div>
+          <div>② MediaPipe extracts 21 hand landmarks</div>
+          <div>③ Coordinates normalised to wrist origin</div>
+          <div>④ Cosine k-NN over calibration samples → 35 classes (A–Z + 1–9)</div>
+          <div id="modelBadge" style="margin-top:6px;font-weight:600;color:var(--t3);">Model: loading…</div>
+          <div>⑤ 5-frame buffer stabilises output</div>
+          <div>⑥ 65% confidence threshold filters noise</div>
+          <div>⑦ Text shown + Gujarati translated</div>
+          <div>⑧ TTS speaks in selected language</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LEARN ══ -->
+  <div class="panel" id="p-learn">
+    <div class="learn-top">
+      <div>
+        <h2>Learn Indian Sign Language</h2>
+        <p>Select a letter or digit, then start practice. Hold the gesture for 10 consecutive frames to pass.</p>
+      </div>
+      <button class="cam-btn go" id="lStartBtn" onclick="startLearn()">Start Practice</button>
+      <button class="cam-btn halt" id="lStopBtn" onclick="stopLearn()" style="display:none">Stop</button>
+    </div>
+
+    <div class="ref-box" id="refBox">
+      <div class="ref-head">
+        <div>
+          <h3>ISL Reference Chart <span class="ref-pill">One-handed</span></h3>
+          <div class="ref-sub">Match these official poses for best recognition. Switch between letters and digits below.</div>
+        </div>
+        <div class="ref-actions">
+          <div class="ref-tabs" role="tablist" aria-label="Reference chart tabs">
+            <button class="ref-tab active" type="button" role="tab" aria-selected="true" data-ref-tab="alpha" onclick="switchRefChart('alpha')">A–Z <span class="ref-tab-count">26</span></button>
+            <button class="ref-tab" type="button" role="tab" aria-selected="false" data-ref-tab="digit" onclick="switchRefChart('digit')">1–9 <span class="ref-tab-count">9</span></button>
+          </div>
+          <button class="ref-toggle" id="refToggleBtn" type="button" onclick="toggleRefChart()">Hide</button>
+        </div>
+      </div>
+      <div class="ref-stage">
+        <div class="ref-slide active" data-ref-slide="alpha">
+          <img src="assets/isl-reference.jpg" alt="ISL one-handed alphabet reference chart" loading="lazy">
+          <div class="ref-caption"><span class="dot"></span>Alphabet · A through Z · single-handed ISL</div>
+        </div>
+        <div class="ref-slide" data-ref-slide="digit">
+          <img src="assets/isl-digits.png" alt="ISL one-handed digits 1 to 9 reference chart" loading="lazy">
+          <div class="ref-caption"><span class="dot"></span>Digits · 1 through 9 · one-handed convention (no 0)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gesture-grid" id="gGrid"></div>
+    <div class="learn-practice">
+      <div class="learn-cam" id="learnCamBox">
+        <video id="lvid" playsinline muted autoplay></video>
+        <canvas id="lcvs"></canvas>
+        <div class="cam-idle" id="learnIdle">
+          <div class="cam-idle-icon" style="font-size:22px;">🎯</div>
+          <p style="font-size:12px;color:var(--t3);">Select a gesture above and click Start Practice</p>
+        </div>
+      </div>
+      <div class="feedback-panel">
+        <div class="fb-target-lbl">Target Gesture</div>
+        <div class="fb-char" id="fbChar">?</div>
+        <div class="fb-guj" id="fbGuj">—</div>
+        <div class="prog-ring-wrap">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="var(--border2)" stroke-width="4"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="var(--green)" stroke-width="4"
+              stroke-dasharray="150.796" stroke-dashoffset="150.796" id="progCircle"
+              stroke-linecap="round" transform="rotate(-90 30 30)" style="transition:.25s"/>
+          </svg>
+          <div class="prog-count" id="progCount">0</div>
+        </div>
+        <div class="fb-status" id="fbStatus">Select a gesture</div>
+        <div style="font-size:11px;color:var(--t3);" id="fbFrameHint">Hold for 10 frames</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DEMO ══ -->
+  <div class="panel" id="p-demo">
+    <div class="demo-h">Interactive Demonstrations</div>
+    <div class="demo-sub">These demos simulate the live pipeline (MediaPipe → 42-d landmark vector → cosine k-NN over the bundled one-handed ISL calibration of 35 classes / 2,100 samples) with realistic confidence scores, latency, and Gujarati output.</div>
+    <div class="demo-grid">
+
+      <div class="demo-card" id="dc1" onclick="demoSpell(this,'HELLO','હેલો','dc1')">
+        <div class="d-icon">👋</div>
+        <div class="d-title">Spell "HELLO"</div>
+        <div class="d-desc">Simulates H→E→L→L→O gesture recognition with per-letter confidence scores and Gujarati output.</div>
+        <div class="d-output" id="dc1out">
+          <div class="d-out-val" id="dc1v"></div>
+          <div class="d-out-guj" id="dc1g"></div>
+          <div class="d-out-sub" id="dc1s"></div>
+        </div>
+      </div>
+
+      <div class="demo-card" id="dc2" onclick="demoSpell(this,'INDIA','ભારત','dc2')">
+        <div class="d-icon">🇮🇳</div>
+        <div class="d-title">Spell "INDIA"</div>
+        <div class="d-desc">I→N→D→I→A with landmark extraction timing and translation latency shown.</div>
+        <div class="d-output" id="dc2out">
+          <div class="d-out-val" id="dc2v"></div>
+          <div class="d-out-guj" id="dc2g"></div>
+          <div class="d-out-sub" id="dc2s"></div>
+        </div>
+      </div>
+
+      <div class="demo-card" id="dc3" onclick="demoDigits(this)">
+        <div class="d-icon">🔢</div>
+        <div class="d-title">Digits 1 → 9</div>
+        <div class="d-desc">One-handed ISL digit recognition (1–9; 0 is not used). Highest F1 (0.97–0.99) thanks to distinct one-hand configurations.</div>
+        <div class="d-output" id="dc3out">
+          <div class="d-out-val" id="dc3v"></div>
+          <div class="d-out-guj" id="dc3g"></div>
+          <div class="d-out-sub" id="dc3s"></div>
+          <div class="acc-bars" id="digitBars"></div>
+        </div>
+      </div>
+
+      <div class="demo-card" id="dc4" onclick="demoAccuracy(this)">
+        <div class="d-icon">📊</div>
+        <div class="d-title">Model Performance</div>
+        <div class="d-desc">Per-class-group F1 across all 35 one-handed ISL classes — letters A–Z and digits 1–9.</div>
+        <div class="d-output" id="dc4out">
+          <div class="acc-bars" id="accBars"></div>
+        </div>
+      </div>
+
+      <div class="demo-card" id="dc5" onclick="demoBidi(this)">
+        <div class="d-icon">↔️</div>
+        <div class="d-title">Bidirectional</div>
+        <div class="d-desc">Type English text → get Gujarati translation + TTS audio output.</div>
+        <div class="d-output show" id="dc5out">
+          <div class="bidi-wrap">
+            <input class="bidi-input" id="bidiIn" placeholder="Type English here..." onclick="event.stopPropagation()">
+            <button class="bidi-btn" onclick="event.stopPropagation();translateBidi()">Translate → ગુજરાતી</button>
+            <div class="d-out-val" id="dc5v" style="display:none"></div>
+            <div class="d-out-guj" id="dc5g"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-card" id="dc6" onclick="demoPipeline(this)">
+        <div class="d-icon">⚡</div>
+        <div class="d-title">Pipeline Benchmark</div>
+        <div class="d-desc">MediaPipe landmark extraction + cosine k-NN scoring (k=5) over 2,100 calibration samples + TTS dispatch, at 30 FPS.</div>
+        <div class="d-output" id="dc6out">
+          <div class="d-out-val" id="dc6v"></div>
+          <div class="d-out-sub" id="dc6s"></div>
+          <div class="acc-bars" id="pipelineBars"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ ABOUT ══ -->
+  <div class="panel" id="p-about">
+    <div class="about-hero">
+      <div class="about-hero-inner">
+        <div class="ah-eyebrow">Indian Sign Language · Real-time</div>
+        <div class="ah-title">ISL<span class="ah-dot">·</span>GujaText</div>
+        <div class="ah-sub">A real-time Indian Sign Language recognition system with English and Gujarati output. Built for accessibility — runs entirely in the browser, on-device, with no audio or video ever leaving your machine.</div>
+      </div>
+    </div>
+
+    <div class="sec-title">Mission</div>
+    <div class="arch-box" style="line-height:1.7;">
+      Over 7 million people in India live with hearing or speech impairment. Most existing
+      sign-language tools target ASL or require expensive hardware. ISL·GujaText brings real-time
+      Indian Sign Language fingerspelling recognition to any browser-equipped device, with
+      bilingual English &amp; Gujarati output and bidirectional speech support so signers and
+      non-signers can communicate both ways.
+    </div>
+
+    <div class="sec-title">Key Features</div>
+    <div class="stats-grid">
+      <div class="stat-c"><div class="st-val">35</div><div class="st-lbl">ISL classes (A–Z + 1–9)</div></div>
+      <div class="stat-c"><div class="st-val">99.9%</div><div class="st-lbl">Test accuracy</div></div>
+      <div class="stat-c"><div class="st-val">&lt;10ms</div><div class="st-lbl">On-device inference</div></div>
+      <div class="stat-c"><div class="st-val">100%</div><div class="st-lbl">Browser-only · privacy-safe</div></div>
+      <div class="stat-c"><div class="st-val">2-way</div><div class="st-lbl">Sign ↔ Text ↔ Speech</div></div>
+      <div class="stat-c"><div class="st-val">EN · ગુ</div><div class="st-lbl">Bilingual output</div></div>
+    </div>
+
+    <div class="sec-title">How It Works</div>
+    <div class="arch-box">
+      <div><span style="color:var(--accent)">①</span> Camera captures 30 FPS video locally — nothing is uploaded.</div>
+      <div><span style="color:var(--accent)">②</span> MediaPipe Hands extracts 21 landmark points per hand in real time.</div>
+      <div><span style="color:var(--accent)">③</span> Coordinates are normalised to the wrist origin and scaled to a unit range.</div>
+      <div><span style="color:var(--accent)">④</span> A cosine k-NN (k=5) classifies the gesture into one of 35 one-handed ISL signs by matching against bundled calibration samples.</div>
+      <div><span style="color:var(--accent)">⑤</span> A 5-frame buffer + 65% confidence gate stabilises the prediction.</div>
+      <div><span style="color:var(--accent)">⑥</span> The recognised letter is appended to the output, translated to Gujarati when selected, and spoken via the browser's text-to-speech engine.</div>
+    </div>
+
+    <div class="sec-title">Model Architecture</div>
+    <div class="arch-box">
+      <div>Input(42 floats — 21 landmarks × x,y) <span style="color:var(--accent)">→</span> Dense(256, ReLU) <span style="color:var(--t3)">+ Dropout(0.4)</span></div>
+      <div style="padding-left:20px"><span style="color:var(--accent)">→</span> Dense(128, ReLU) <span style="color:var(--t3)">+ Dropout(0.3)</span></div>
+      <div style="padding-left:40px"><span style="color:var(--accent)">→</span> Dense(64, ReLU) <span style="color:var(--t3)">+ Dropout(0.2)</span></div>
+      <div style="padding-left:60px"><span style="color:var(--green)">→ Output(35, Softmax)</span></div>
+      <div style="margin-top:8px;color:var(--t3);">Adam(lr=1e-3) · SparseCategoricalCrossentropy · class-balanced training · early stopping</div>
+    </div>
+
+    <div class="sec-title">Tech Stack</div>
+    <div class="tags-wrap">
+      <span class="tag">TensorFlow / Keras</span><span class="tag">TensorFlow.js</span><span class="tag">MediaPipe Hands</span>
+      <span class="tag">Web Speech API</span><span class="tag">SpeechSynthesis API</span><span class="tag">HTML5 / CSS3 / JS</span>
+      <span class="tag">Python 3 (training)</span><span class="tag">NumPy · scikit-learn</span><span class="tag">OpenCV</span>
+    </div>
+
+    <div class="sec-title">Privacy</div>
+    <div class="arch-box" style="line-height:1.7;">
+      All inference happens in your browser. Camera frames, audio, and recognised text are
+      never transmitted to a server. There are no analytics, no tracking, and no accounts.
+      Closing the tab erases all session state.
+    </div>
+
+    <div class="sec-title">Legal &amp; Acknowledgements</div>
+    <div class="arch-box" style="line-height:1.8;font-family:var(--fb);font-size:13px;color:var(--t2);">
+      <div style="margin-bottom:6px;"><strong style="color:var(--text);">Trademarks &amp; Branding.</strong> &ldquo;ISL·GujaText&rdquo; and the project logo are trademarks of the ISL·GujaText project. &ldquo;Indian Sign Language&rdquo; is a generic linguistic term and is not claimed as a trademark.</div>
+      <div style="margin-bottom:6px;"><strong style="color:var(--text);">Source Code.</strong> Released under the MIT License. You may use, modify and distribute the code freely with attribution. See the <code>LICENSE</code> file in the repository for the full text.</div>
+      <div style="margin-bottom:6px;"><strong style="color:var(--text);">Training Dataset.</strong> Trained on the &ldquo;Indian Sign Language (ISL)&rdquo; dataset by Prathum Arikeri, distributed on Kaggle under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--accent);">CC BY-SA 4.0</a> license. Derivative works must retain the same license for the data.</div>
+      <div style="margin-bottom:6px;"><strong style="color:var(--text);">Third-Party Components.</strong> MediaPipe Hands &copy; Google LLC, Apache License 2.0. TensorFlow / TensorFlow.js &copy; Google LLC, Apache License 2.0. All other JavaScript libraries are used under their respective open-source licenses.</div>
+      <div><strong style="color:var(--text);">Disclaimer.</strong> ISL·GujaText is provided &ldquo;as is&rdquo;, without warranty of any kind. It is intended for educational and accessibility-research purposes and is not a certified medical or legal interpretation tool. Predictions can be incorrect; do not rely on it for safety-critical communication.</div>
+    </div>
+
+    <div class="about-footer">
+      <div class="af-row">
+        <div class="af-brand">
+          <span class="af-logo-mark">ISL</span>
+          <span class="af-brand-name">ISL·GujaText</span>
+        </div>
+        <div class="af-meta">
+          <span>v1.0.0</span>
+          <span class="af-sep">·</span>
+          <span>Build <code id="buildId">2026.04.30</code></span>
+          <span class="af-sep">·</span>
+          <span>Made with care in India 🇮🇳</span>
+        </div>
+      </div>
+      <div class="af-row af-bottom">
+        <div>&copy; <span id="copyYear">2026</span> ISL·GujaText. All rights reserved.</div>
+        <div class="af-links">
+          <span>MIT License</span>
+          <span class="af-sep">·</span>
+          <span>Privacy: on-device only</span>
+          <span class="af-sep">·</span>
+          <span>Accessibility-first</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- panels -->
+</div><!-- app -->
+<div class="notif" id="notif"></div>

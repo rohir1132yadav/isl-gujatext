@@ -3,6 +3,11 @@
 __pycache__/
 *.pyc
 
+# Node / React
+node_modules/
+dist/
+.vite/
+
 # Datasets / large intermediate files
 # data/landmarks.csv.gz holds the extracted features (gzipped, ~6 MB).
 # The unzipped CSV is too big for git; ungzip with: gunzip -k data/landmarks.csv.gz
