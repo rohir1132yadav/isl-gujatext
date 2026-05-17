@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Datasets / large intermediate files
+# data/landmarks.csv.gz holds the extracted features (gzipped, ~6 MB).
+# The unzipped CSV is too big for git; ungzip with: gunzip -k data/landmarks.csv.gz
+data/landmarks.csv
+data/landmarks_*.csv
+data/extract*.log
+data/raw/
+data/images/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

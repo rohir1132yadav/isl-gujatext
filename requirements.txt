@@ -1,0 +1,8 @@
+mediapipe==0.10.18
+opencv-python-headless
+numpy
+pandas
+scikit-learn
+tensorflow>=2.18,<2.20
+tensorflowjs<4.24
+setuptools<81
